@@ -5,6 +5,7 @@ export interface Service {
   duration: number; // in minutes
   price: number;
   deposit: number;
+  image?: string; // Base64 image
 }
 
 export interface Product {
@@ -12,6 +13,7 @@ export interface Product {
   name: string;
   price: number;
   stock: number;
+  image?: string; // Base64 image
 }
 
 export interface MonthlyPlan {
@@ -39,6 +41,15 @@ export interface Appointment {
   status: 'pending' | 'confirmed' | 'completed' | 'canceled';
   reminderSent: boolean;
   createdAt: string; // ISO String
+}
+
+export interface Client {
+  id: string;
+  name: string;
+  phone: string;
+  totalVisits: number;
+  lastVisit: string; // YYYY-MM-DD
+  createdAt: string;
 }
 
 export interface DayHours {

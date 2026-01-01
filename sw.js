@@ -1,88 +1,88 @@
 
-const CACHE_NAME = 'agendecerto-v1';
-const URLS_TO_CACHE = [
+const CACHE_NAME = 'agendecerto-prod-v1';
+
+// Arquivos fundamentais que sempre devem estar em cache inicial
+const PRECACHE_URLS = [
   '/',
   '/index.html',
-  '/index.tsx',
-  '/metadata.json',
-  '/App.tsx',
-  '/types.ts',
-  '/hooks/useLocalStorage.ts',
-  '/contexts/AppContext.tsx',
-  '/components/icons/CalendarIcon.tsx',
-  '/components/icons/DollarSignIcon.tsx',
-  '/components/icons/SettingsIcon.tsx',
-  '/components/Header.tsx',
-  '/components/BookingLinkModal.tsx',
-  '/components/BookingFlow.tsx',
-  '/components/AdminDashboard.tsx',
-  '/components/admin/ServiceEditor.tsx',
-  '/components/admin/CalendarView.tsx',
-  '/components/admin/FinancialReport.tsx',
-  '/components/icons/BriefcaseIcon.tsx',
-  '/components/admin/SettingsView.tsx',
-  '/components/icons/UsersIcon.tsx',
-  '/components/icons/UserCircleIcon.tsx',
-  '/components/admin/ProfessionalEditor.tsx',
-  '/components/admin/AdminBookingModal.tsx',
-  '/components/admin/AdminLogin.tsx',
-  '/favicon.svg',
-  'https://cdn.tailwindcss.com',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap',
-  'https://esm.sh/uuid@^13.0.0',
-  'https://esm.sh/react-dom@^19.2.3/',
-  'https://esm.sh/react@^19.2.3',
-  'https://esm.sh/@google/genai@^1.34.0',
-  'https://esm.sh/qrcode.react@^3.1.0'
+  '/manifest.json',
+  '/favicon.svg'
 ];
 
-self.addEventListener('install', event => {
+self.addEventListener('install', (event) => {
+  self.skipWaiting(); // Força o novo SW a ativar imediatamente
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => {
-        console.log('Opened cache');
-        return cache.addAll(URLS_TO_CACHE);
+      .then((cache) => {
+        return cache.addAll(PRECACHE_URLS);
       })
   );
 });
 
-self.addEventListener('fetch', event => {
-  event.respondWith(
-    caches.match(event.request)
-      .then(response => {
-        if (response) {
-          return response;
-        }
-        return fetch(event.request).then(
-          (response) => {
-            if (!response || response.status !== 200) {
-              return response;
-            }
-            var responseToCache = response.clone();
-            caches.open(CACHE_NAME)
-              .then((cache) => {
-                if (event.request.method === 'GET') {
-                  cache.put(event.request, responseToCache);
-                }
-              });
-            return response;
-          }
-        );
-      })
-  );
-});
-
-self.addEventListener('activate', event => {
-  const cacheWhitelist = [CACHE_NAME];
+self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then(cacheNames => {
+    caches.keys().then((cacheNames) => {
       return Promise.all(
-        cacheNames.map(cacheName => {
-          if (cacheWhitelist.indexOf(cacheName) === -1) {
+        cacheNames.map((cacheName) => {
+          if (cacheName !== CACHE_NAME) {
+            console.log('Apagando cache antigo:', cacheName);
             return caches.delete(cacheName);
           }
         })
       );
+    })
+  );
+  self.clients.claim(); // Assume o controle das páginas imediatamente
+});
+
+self.addEventListener('fetch', (event) => {
+  // Ignora requisições que não sejam GET ou que sejam para esquemas não suportados (ex: chrome-extension)
+  if (event.request.method !== 'GET' || !event.request.url.startsWith('http')) {
+    return;
+  }
+
+  const url = new URL(event.request.url);
+
+  // ESTRATÉGIA 1: Network First para Navegação (HTML)
+  // Garante que o usuário sempre receba a versão mais recente do app se estiver online.
+  // Se estiver offline, serve o index.html do cache.
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request)
+        .then((networkResponse) => {
+          return caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, networkResponse.clone());
+            return networkResponse;
+          });
+        })
+        .catch(() => {
+          return caches.match('/index.html');
+        })
+    );
+    return;
+  }
+
+  // ESTRATÉGIA 2: Stale-While-Revalidate para Assets (JS, CSS, Imagens, Fontes)
+  // Tenta servir do cache primeiro para velocidade, mas atualiza o cache em segundo plano.
+  event.respondWith(
+    caches.match(event.request).then((cachedResponse) => {
+      const fetchPromise = fetch(event.request).then((networkResponse) => {
+        // Verifica se a resposta é válida antes de cachear
+        if (!networkResponse || networkResponse.status !== 200 || networkResponse.type !== 'basic') {
+          return networkResponse;
+        }
+        const responseToCache = networkResponse.clone();
+        caches.open(CACHE_NAME).then((cache) => {
+          cache.put(event.request, responseToCache);
+        });
+        return networkResponse;
+      }).catch(err => {
+          // Falha na rede silenciosa para assets secundários
+          return null; 
+      });
+
+      // Retorna o cache se existir, senão espera a rede
+      return cachedResponse || fetchPromise;
     })
   );
 });

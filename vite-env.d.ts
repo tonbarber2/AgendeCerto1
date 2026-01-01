@@ -1,2 +1,6 @@
-// Fix: Commented out missing type definition to resolve build error
-// /// <reference types="vite/client" />
+declare namespace NodeJS {
+  interface ProcessEnv {
+    readonly API_KEY: string;
+    [key: string]: string | undefined;
+  }
+}

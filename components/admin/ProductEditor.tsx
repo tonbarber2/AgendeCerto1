@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useAppContext } from '../../contexts/AppContext';
 import { Product } from '../../types';
 
@@ -39,13 +39,17 @@ const ProductEditor = () => {
         {products.length > 0 ? products.map(product => (
           <div key={product.id} className="p-5 bg-gray-900/40 rounded-3xl border border-gray-800 flex items-center justify-between shadow-xl">
             <div className="flex items-center">
-                <div className="w-12 h-12 bg-gray-800 rounded-2xl flex items-center justify-center mr-4 border border-gray-700">
-                    <span className="text-gray-600 text-[10px] font-bold">PROD</span>
+                <div className="w-12 h-12 bg-gray-800 rounded-2xl flex items-center justify-center mr-4 border border-gray-700 overflow-hidden shrink-0">
+                    {product.image ? (
+                        <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
+                    ) : (
+                        <span className="text-gray-600 text-[10px] font-bold">PROD</span>
+                    )}
                 </div>
                 <div>
-                  <p className="font-bold text-gray-100 text-[15px]">{product.name}</p>
-                  <p className="text-[11px] text-gray-500 font-medium">
-                    Preço: R$ {product.price.toFixed(2)} • Estoque: {product.stock} un
+                  <p className="font-bold text-gray-100 text-[15px] list-item-title">{product.name}</p>
+                  <p className="text-[11px] text-gray-500 font-medium list-item-meta">
+                    Estoque: {product.stock} un • <span className="list-item-price">R$ {product.price.toFixed(2)}</span>
                   </p>
                 </div>
             </div>
@@ -74,11 +78,22 @@ const ProductModal = ({ product, onSave, onClose }: { product: Product | null, o
     name: product?.name || '',
     price: product?.price || 0,
     stock: product?.stock || 0,
+    image: product?.image || ''
   });
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: name === 'name' ? value : Number(value) }));
+  };
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => setFormData(prev => ({ ...prev, image: reader.result as string }));
+      reader.readAsDataURL(file);
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -97,6 +112,24 @@ const ProductModal = ({ product, onSave, onClose }: { product: Product | null, o
       <div className="bg-gray-800 rounded-[32px] shadow-2xl p-8 w-full max-w-md border border-gray-700">
         <h3 className="text-xl font-bold mb-6 text-white text-center">{product ? 'Editar Produto' : 'Novo Produto'}</h3>
         <form onSubmit={handleSubmit} className="space-y-4">
+          
+          <div className="flex flex-col items-center space-y-3 mb-6">
+              <div 
+                className="w-24 h-24 rounded-2xl bg-gray-700 border-2 border-dashed border-gray-600 overflow-hidden flex items-center justify-center relative group cursor-pointer" 
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {formData.image ? (
+                    <img src={formData.image} alt="Preview" className="w-full h-full object-cover" />
+                ) : (
+                    <svg className="w-8 h-8 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                )}
+                <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                    <span className="text-[10px] text-white font-black uppercase">Foto</span>
+                </div>
+              </div>
+              <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleImageUpload} />
+          </div>
+
           <div>
             <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest ml-1">Nome do Produto</label>
             <input type="text" name="name" value={formData.name} onChange={handleChange} required className={inputStyle} />

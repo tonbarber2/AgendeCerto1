@@ -1,6 +1,6 @@
 
 import React, { createContext, PropsWithChildren, useContext, useState, useMemo } from 'react';
-import { Service, Appointment, Professional, BusinessHours, AdminUser, Product, MonthlyPlan } from '../types';
+import { Service, Appointment, Professional, BusinessHours, AdminUser, Product, MonthlyPlan, Client } from '../types';
 import useLocalStorage from '../hooks/useLocalStorage';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -18,6 +18,11 @@ interface AdminSettings {
   themeMode: 'light' | 'dark';
   notificationSound: string;
   enableNotificationSound: boolean;
+  // Font and List Colors
+  fontFamily: string;
+  listTitleColor: string;
+  listPriceColor: string;
+  listMetaColor: string;
 }
 
 interface AppContextType {
@@ -51,6 +56,9 @@ interface AppContextType {
   addProfessional: (professional: Omit<Professional, 'id'>) => void;
   updateProfessional: (professional: Professional) => void;
   deleteProfessional: (id: string) => void;
+
+  clients: Client[];
+  updateClient: (client: Client) => void;
 
   appointments: Appointment[];
   addAppointment: (appointment: Omit<Appointment, 'id' | 'status' | 'reminderSent' | 'createdAt'>) => Appointment;
@@ -104,6 +112,7 @@ export const AppProvider = ({ children }: PropsWithChildren<{}>) => {
   const [monthlyPlans, setMonthlyPlans] = useLocalStorage<MonthlyPlan[]>('monthlyPlans', []);
   const [professionals, setProfessionals] = useLocalStorage<Professional[]>('professionals', [{ id: uuidv4(), name: 'Profissional Principal' }]);
   const [appointments, setAppointments] = useLocalStorage<Appointment[]>('appointments', []);
+  const [clients, setClients] = useLocalStorage<Client[]>('clients', []);
   const [businessHours, setBusinessHours] = useLocalStorage<BusinessHours>('businessHours', DEFAULT_HOURS);
   const [adminSettings, setAdminSettings] = useLocalStorage<AdminSettings>('adminSettings', {
     pixKey: '71993973115', 
@@ -113,12 +122,16 @@ export const AppProvider = ({ children }: PropsWithChildren<{}>) => {
     primaryColor: '#f59e0b',
     secondaryColor: '#111827',
     accentColor: '#fbbf24',
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#ffffff', // Default to white, will be overridden by theme engine
     textColor: '#000000',
     mutedTextColor: '#5d4037',
     themeMode: 'light',
     notificationSound: 'default',
-    enableNotificationSound: true
+    enableNotificationSound: true,
+    fontFamily: 'Inter',
+    listTitleColor: '#000000', // Padrão
+    listPriceColor: '#f59e0b', // Padrão
+    listMetaColor: '#6b7280'   // Padrão
   });
 
   const { isPremiumActive, trialDaysLeft } = useMemo(() => {
@@ -208,9 +221,38 @@ export const AppProvider = ({ children }: PropsWithChildren<{}>) => {
   const updateProfessional = (p: Professional) => setProfessionals(prev => prev.map(i => i.id === p.id ? p : i));
   const deleteProfessional = (id: string) => setProfessionals(prev => prev.filter(i => i.id !== id));
 
+  const updateClient = (client: Client) => setClients(prev => prev.map(c => c.id === client.id ? client : c));
+
   const addAppointment = (a: Omit<Appointment, 'id'|'status'|'reminderSent'|'createdAt'>) => {
     const n: Appointment = { ...a, id: uuidv4(), status: 'pending', reminderSent: false, createdAt: new Date().toISOString() };
     setAppointments(prev => [...prev, n]);
+
+    // Auto-save Client Logic
+    setClients(prev => {
+        const existingClientIndex = prev.findIndex(c => c.phone.replace(/\D/g, '') === a.clientPhone.replace(/\D/g, ''));
+        if (existingClientIndex >= 0) {
+            // Update existing client
+            const updatedClients = [...prev];
+            updatedClients[existingClientIndex] = {
+                ...updatedClients[existingClientIndex],
+                name: `${a.clientName} ${a.clientLastName}`,
+                totalVisits: updatedClients[existingClientIndex].totalVisits + 1,
+                lastVisit: a.date
+            };
+            return updatedClients;
+        } else {
+            // Create new client
+            return [...prev, {
+                id: uuidv4(),
+                name: `${a.clientName} ${a.clientLastName}`,
+                phone: a.clientPhone,
+                totalVisits: 1,
+                lastVisit: a.date,
+                createdAt: new Date().toISOString()
+            }];
+        }
+    });
+
     return n;
   };
 
@@ -231,6 +273,7 @@ export const AppProvider = ({ children }: PropsWithChildren<{}>) => {
         products, addProduct, updateProduct, deleteProduct,
         monthlyPlans, addMonthlyPlan, updateMonthlyPlan, deleteMonthlyPlan,
         professionals, addProfessional, updateProfessional, deleteProfessional,
+        clients, updateClient,
         appointments, addAppointment, confirmAppointment, cancelAppointment, markReminderSent,
         businessHours, updateBusinessHours,
         adminSettings, updateAdminSettings, toggleThemeMode,

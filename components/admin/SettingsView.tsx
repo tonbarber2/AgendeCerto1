@@ -15,6 +15,16 @@ const SOUND_LABELS: Record<string, string> = {
   bell: 'Sino (Clássico)'
 };
 
+const FONT_FAMILIES: Record<string, string> = {
+    'Inter': 'Inter (Padrão)',
+    'Poppins': 'Poppins (Moderna)',
+    'Lato': 'Lato (Clássica)',
+    'Montserrat': 'Montserrat (Elegante)',
+    'Open Sans': 'Open Sans (Legível)',
+    'Arial': 'Arial (Sistema)',
+    'Times New Roman': 'Times New Roman (Serifa)'
+};
+
 const TimeInput = ({ label, day, field, value, onChange, disabled }: { label: string, day: string, field: string, value: string, onChange: (day: string, field: string, value: string) => void, disabled: boolean }) => (
     <div>
         <label className="block text-[10px] font-bold text-gray-500 uppercase">{label}</label>
@@ -32,11 +42,11 @@ const ColorPicker = ({ label, name, value, onChange }: { label: string, name: st
     <div className="flex items-center justify-between p-3 bg-gray-800/50 rounded-xl border border-gray-700">
         <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{label}</label>
         <div className="flex items-center space-x-3">
-            <span className="text-[10px] font-mono text-gray-500">{value.toUpperCase()}</span>
+            <span className="text-[10px] font-mono text-gray-500">{value?.toUpperCase()}</span>
             <input 
                 type="color" 
                 name={name} 
-                value={value} 
+                value={value || '#000000'} 
                 onChange={onChange}
                 className="w-8 h-8 rounded-lg bg-transparent border-none cursor-pointer overflow-hidden" 
             />
@@ -65,16 +75,21 @@ const SettingsView = ({ showOnly, onBack }: SettingsViewProps) => {
         const val = type === 'checkbox' ? (e.target as any).checked : value;
         
         if (name === 'themeMode') {
-            const nextBg = value === 'light' ? '#f8fafc' : '#0f172a';
-            const nextText = value === 'light' ? '#000000' : '#f8fafc';
-            const nextMutedText = value === 'light' ? '#5d4037' : '#94a3b8';
-            setSettings({ 
+            const isLight = value === 'light';
+            // Quando troca o tema, redefinimos algumas cores para garantir legibilidade,
+            // mas mantemos as personalizadas se o usuário as alterou manualmente antes.
+            // Para simplificar, vamos definir defaults sensatos ao trocar.
+            
+            const nextSettings = { 
                 ...settings, 
                 themeMode: value as 'light' | 'dark', 
-                backgroundColor: nextBg,
-                textColor: nextText,
-                mutedTextColor: nextMutedText
-            });
+                backgroundColor: isLight ? '#ffffff' : '#000000', // Força Branco/Preto
+                textColor: isLight ? '#000000' : '#ffffff',
+                mutedTextColor: isLight ? '#4b5563' : '#9ca3af',
+                listTitleColor: isLight ? '#000000' : '#ffffff',
+                listMetaColor: isLight ? '#6b7280' : '#9ca3af'
+            };
+            setSettings(nextSettings);
         } else {
             setSettings({ ...settings, [name]: val });
         }
@@ -227,7 +242,19 @@ const SettingsView = ({ showOnly, onBack }: SettingsViewProps) => {
                                 <h3 className="text-lg font-bold text-white">Personalização Visual</h3>
                                 <button 
                                     type="button"
-                                    onClick={() => setSettings(prev => ({ ...prev, primaryColor: '#f59e0b', accentColor: '#fbbf24', backgroundColor: '#f8fafc', textColor: '#000000', mutedTextColor: '#5d4037', themeMode: 'light' }))}
+                                    onClick={() => setSettings(prev => ({ 
+                                        ...prev, 
+                                        primaryColor: '#f59e0b', 
+                                        accentColor: '#fbbf24', 
+                                        backgroundColor: '#ffffff', // Reset p/ Claro
+                                        textColor: '#000000',
+                                        mutedTextColor: '#5d4037',
+                                        themeMode: 'light',
+                                        fontFamily: 'Inter',
+                                        listTitleColor: '#000000',
+                                        listPriceColor: '#f59e0b',
+                                        listMetaColor: '#6b7280'
+                                    }))}
                                     className="text-[9px] font-black uppercase text-gray-500 hover:text-theme-primary transition-colors"
                                 >
                                     Resetar Padrão
@@ -255,15 +282,33 @@ const SettingsView = ({ showOnly, onBack }: SettingsViewProps) => {
                                     </div>
                                 </div>
 
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest ml-1">Modelo de Fonte</label>
+                                    <select 
+                                        name="fontFamily" 
+                                        value={settings.fontFamily} 
+                                        onChange={handleSettingsChange}
+                                        className="block w-full px-4 py-3 bg-gray-800 border-gray-700 rounded-xl text-white text-sm focus:ring-[var(--primary-color)] focus:border-[var(--primary-color)]"
+                                    >
+                                        {Object.entries(FONT_FAMILIES).map(([key, label]) => (
+                                            <option key={key} value={key}>{label}</option>
+                                        ))}
+                                    </select>
+                                </div>
+
                                 <div className="grid grid-cols-1 gap-3 pt-2">
-                                    <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mt-2 border-b border-gray-800 pb-1">Cores de Interface</p>
+                                    <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mt-2 border-b border-gray-800 pb-1">Cores Gerais</p>
                                     <ColorPicker label="Cor Primária" name="primaryColor" value={settings.primaryColor} onChange={handleSettingsChange} />
                                     <ColorPicker label="Cor de Destaque" name="accentColor" value={settings.accentColor} onChange={handleSettingsChange} />
-                                    <ColorPicker label="Cor de Fundo" name="backgroundColor" value={settings.backgroundColor} onChange={handleSettingsChange} />
                                     
-                                    <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mt-4 border-b border-gray-800 pb-1">Cores das Letras e Fontes</p>
-                                    <ColorPicker label="Cor das Letras (Principal)" name="textColor" value={settings.textColor} onChange={handleSettingsChange} />
-                                    <ColorPicker label="Cor das Letras (Secundária)" name="mutedTextColor" value={settings.mutedTextColor} onChange={handleSettingsChange} />
+                                    <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mt-4 border-b border-gray-800 pb-1">Cores de Texto (Geral)</p>
+                                    <ColorPicker label="Cor Principal (Títulos)" name="textColor" value={settings.textColor} onChange={handleSettingsChange} />
+                                    <ColorPicker label="Cor Secundária (Textos)" name="mutedTextColor" value={settings.mutedTextColor} onChange={handleSettingsChange} />
+
+                                    <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mt-4 border-b border-gray-800 pb-1">Cores da Lista (Serviços/Produtos)</p>
+                                    <ColorPicker label="Cor do Nome/Título" name="listTitleColor" value={settings.listTitleColor} onChange={handleSettingsChange} />
+                                    <ColorPicker label="Cor do Preço" name="listPriceColor" value={settings.listPriceColor} onChange={handleSettingsChange} />
+                                    <ColorPicker label="Cor de Info/Tempo" name="listMetaColor" value={settings.listMetaColor} onChange={handleSettingsChange} />
                                 </div>
                             </div>
                         </div>

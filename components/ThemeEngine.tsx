@@ -10,8 +10,15 @@ const ThemeEngine = () => {
     root.style.setProperty('--primary-color', adminSettings.primaryColor);
     root.style.setProperty('--secondary-color', adminSettings.secondaryColor);
     root.style.setProperty('--accent-color', adminSettings.accentColor);
-    root.style.setProperty('--app-bg', adminSettings.backgroundColor);
     
+    // Configurações de Fonte
+    root.style.setProperty('--app-font-family', adminSettings.fontFamily || 'Inter');
+
+    // Configurações de Cores da Lista (Serviços/Produtos)
+    root.style.setProperty('--list-title-color', adminSettings.listTitleColor || (adminSettings.themeMode === 'light' ? '#000000' : '#ffffff'));
+    root.style.setProperty('--list-price-color', adminSettings.listPriceColor || adminSettings.primaryColor);
+    root.style.setProperty('--list-meta-color', adminSettings.listMetaColor || (adminSettings.themeMode === 'light' ? '#6b7280' : '#9ca3af'));
+
     // Novas cores de texto personalizadas
     root.style.setProperty('--text-main', adminSettings.textColor);
     root.style.setProperty('--text-muted', adminSettings.mutedTextColor);
@@ -21,17 +28,19 @@ const ThemeEngine = () => {
     root.style.setProperty('--primary-color-10', `${adminSettings.primaryColor}1a`); // 10% opacity
 
     if (adminSettings.themeMode === 'light') {
-      root.style.setProperty('--surface-card', '#ffffff'); // Branco puro
-      root.style.setProperty('--surface-card-hover', '#f1f5f9'); // slate-100
+      root.style.setProperty('--app-bg', '#ffffff'); // Branco Puro
+      root.style.setProperty('--surface-card', '#ffffff'); 
+      root.style.setProperty('--surface-card-hover', '#f8fafc'); // gray-50
       root.style.setProperty('--border-main', '#e2e8f0'); // slate-200
       root.style.setProperty('--header-bg', '#ffffff');
       root.classList.add('light-mode');
       root.classList.remove('dark-mode');
     } else {
-      root.style.setProperty('--surface-card', 'rgba(17, 24, 39, 0.6)'); // gray-900/60
-      root.style.setProperty('--surface-card-hover', 'rgba(31, 41, 55, 0.8)'); // gray-800
-      root.style.setProperty('--border-main', '#1e293b'); // slate-800
-      root.style.setProperty('--header-bg', 'rgba(17, 24, 39, 0.4)');
+      root.style.setProperty('--app-bg', '#000000'); // Preto Puro
+      root.style.setProperty('--surface-card', '#18181b'); // zinc-900 (leve contraste com preto fundo)
+      root.style.setProperty('--surface-card-hover', '#27272a'); // zinc-800
+      root.style.setProperty('--border-main', '#27272a'); // zinc-800
+      root.style.setProperty('--header-bg', '#09090b'); // zinc-950
       root.classList.add('dark-mode');
       root.classList.remove('light-mode');
     }
@@ -43,7 +52,6 @@ const ThemeEngine = () => {
         --primary-color: ${adminSettings.primaryColor};
         --secondary-color: ${adminSettings.secondaryColor};
         --accent-color: ${adminSettings.accentColor};
-        --app-bg: ${adminSettings.backgroundColor};
         --text-main: ${adminSettings.textColor};
         --text-muted: ${adminSettings.mutedTextColor};
       }
@@ -51,13 +59,14 @@ const ThemeEngine = () => {
       body { 
         background-color: var(--app-bg) !important;
         color: var(--text-main) !important;
+        font-family: var(--app-font-family), sans-serif !important;
         transition: background-color 0.3s ease, color 0.3s ease;
       }
       
       /* Sobrescrita Global de Cores de Texto para Personalização Total */
       .text-white, .text-gray-50, .text-gray-100, .text-gray-200, .text-gray-300, 
       h1, h2, h3, h4, 
-      span:not(.text-theme-primary):not(.text-theme-accent):not(.text-red-400):not(.text-green-500):not(.text-white-force) { 
+      span:not(.text-theme-primary):not(.text-theme-accent):not(.text-red-400):not(.text-green-500):not(.text-white-force):not(.list-item-title):not(.list-item-price):not(.list-item-meta) { 
         color: var(--text-main) !important; 
       }
       
@@ -65,13 +74,18 @@ const ThemeEngine = () => {
         color: var(--text-muted) !important; 
       }
 
+      /* Classes específicas para listas (Serviços/Produtos) */
+      .list-item-title { color: var(--list-title-color) !important; }
+      .list-item-price { color: var(--list-price-color) !important; }
+      .list-item-meta { color: var(--list-meta-color) !important; }
+
       /* Classes para forçar cores específicas independente do tema */
       .text-white-force {
         color: #ffffff !important;
       }
 
       /* Sobrescrita de Fundos e Superfícies */
-      .bg-gray-800, .bg-gray-900\/40, .bg-gray-900\/50, .bg-gray-900\/60 { 
+      .bg-gray-800, .bg-gray-900\/40, .bg-gray-900\/50, .bg-gray-900\/60, .bg-gray-900\/80 { 
         background-color: var(--surface-card) !important; 
       }
       .hover\\:bg-gray-800\\/30:hover {

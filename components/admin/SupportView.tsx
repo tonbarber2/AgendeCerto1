@@ -28,12 +28,6 @@ const SupportView = () => {
         setIsLoading(true);
 
         try {
-            if (!process.env.API_KEY) {
-                setMessages(prev => [...prev, { role: 'ai', text: 'Atenção: A chave da API Gemini não foi detectada. Por favor, entre em contato via WhatsApp para suporte manual.' }]);
-                setIsLoading(false);
-                return;
-            }
-
             const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
             const prompt = `Você é o suporte técnico do app "AgendeCerto". Responda de forma rápida, objetiva e amigável às dúvidas do administrador sobre o sistema. Pergunta: ${userText}`;
 

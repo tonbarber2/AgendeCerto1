@@ -10,9 +10,13 @@ interface CalendarViewProps {
 }
 
 const CalendarView = ({ filterStatus, title = "Agenda" }: CalendarViewProps) => {
-  const { appointments, services, professionals, confirmAppointment, cancelAppointment } = useAppContext();
+  const { appointments, services, professionals, confirmAppointment, cancelAppointment, markReminderSent } = useAppContext();
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
+  
+  // Reminder State
+  const [reminderModalOpen, setReminderModalOpen] = useState(false);
+  const [selectedAppointmentForReminder, setSelectedAppointmentForReminder] = useState<string | null>(null);
 
   const filteredAppointments = useMemo(() => {
     return appointments
@@ -76,6 +80,34 @@ const CalendarView = ({ filterStatus, title = "Agenda" }: CalendarViewProps) => 
     window.open(whatsappUrl, '_blank');
   };
 
+  const openReminderModal = (id: string) => {
+    setSelectedAppointmentForReminder(id);
+    setReminderModalOpen(true);
+  };
+
+  const sendReminder = (timeFrame: string) => {
+    if (!selectedAppointmentForReminder) return;
+    const app = appointments.find(a => a.id === selectedAppointmentForReminder);
+    if (!app) return;
+
+    const service = getService(app.serviceId);
+    let message = '';
+
+    if (timeFrame === '24h') {
+        message = `Olá ${app.clientName}! Passando para lembrar do seu agendamento de amanhã (${new Date(app.date + 'T00:00:00').toLocaleDateString('pt-BR')}) às ${app.time} para ${service?.name}. Confirmado?`;
+    } else if (timeFrame === '1h') {
+        message = `Oi ${app.clientName}! Seu horário é daqui a pouco, às ${app.time}. Estamos te aguardando! 💈`;
+    } else if (timeFrame === '30min') {
+        message = `Opa ${app.clientName}, tudo certo? Só lembrando que seu corte é em 30 minutos!`;
+    }
+
+    const whatsappUrl = `https://wa.me/${formatWhatsAppNumber(app.clientPhone)}?text=${encodeURIComponent(message)}`;
+    window.open(whatsappUrl, '_blank');
+    
+    markReminderSent(selectedAppointmentForReminder);
+    setReminderModalOpen(false);
+  };
+
   return (
     <div className="space-y-6 pb-20">
       <div className="flex justify-between items-center flex-wrap gap-4">
@@ -122,16 +154,28 @@ const CalendarView = ({ filterStatus, title = "Agenda" }: CalendarViewProps) => 
                     <span className={`px-2 py-0.5 text-[8px] uppercase font-black border rounded-md tracking-widest ${statusClasses[appointment.status]}`}>
                       {statusLabels[appointment.status]}
                     </span>
-                    {appointment.status === 'pending' && (
-                      <div className="flex space-x-2">
-                        <button onClick={() => handleConfirm(appointment.id)} className="p-2 bg-green-500/10 text-green-400 rounded-xl border border-green-500/30 hover:bg-green-500 hover:text-white transition-all shadow-lg" title="Confirmar">
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" /></svg>
-                        </button>
-                        <button onClick={() => handleCancel(appointment.id)} className="p-2 bg-red-500/10 text-red-400 rounded-xl border border-red-500/30 hover:bg-red-500 hover:text-white transition-all shadow-lg" title="Cancelar">
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" /></svg>
-                        </button>
-                      </div>
-                    )}
+                    
+                    <div className="flex space-x-2">
+                        {/* Lembrete Button */}
+                        {appointment.status !== 'canceled' && appointment.status !== 'completed' && (
+                            <button onClick={() => openReminderModal(appointment.id)} className={`p-2 rounded-xl border transition-all shadow-lg ${appointment.reminderSent ? 'bg-amber-500 text-white border-amber-500' : 'bg-gray-800 text-gray-400 border-gray-700 hover:text-amber-500 hover:border-amber-500/50'}`} title="Enviar Lembrete">
+                                <svg className="w-4 h-4" fill={appointment.reminderSent ? "currentColor" : "none"} viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                                </svg>
+                            </button>
+                        )}
+
+                        {appointment.status === 'pending' && (
+                        <>
+                            <button onClick={() => handleConfirm(appointment.id)} className="p-2 bg-green-500/10 text-green-400 rounded-xl border border-green-500/30 hover:bg-green-500 hover:text-white transition-all shadow-lg" title="Confirmar">
+                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" /></svg>
+                            </button>
+                            <button onClick={() => handleCancel(appointment.id)} className="p-2 bg-red-500/10 text-red-400 rounded-xl border border-red-500/30 hover:bg-red-500 hover:text-white transition-all shadow-lg" title="Cancelar">
+                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" /></svg>
+                            </button>
+                        </>
+                        )}
+                    </div>
                   </div>
                 </div>
               </li>
@@ -152,6 +196,26 @@ const CalendarView = ({ filterStatus, title = "Agenda" }: CalendarViewProps) => 
         onClose={() => setIsBookingModalOpen(false)} 
         initialDate={selectedDate}
       />}
+
+      {reminderModalOpen && (
+          <div className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm">
+            <div className="bg-gray-800 w-full max-w-sm rounded-[32px] p-8 border border-gray-700 shadow-2xl">
+                <h3 className="text-lg font-black text-white uppercase tracking-tighter mb-6 text-center">Enviar Lembrete</h3>
+                <div className="space-y-3">
+                    <button onClick={() => sendReminder('24h')} className="w-full bg-gray-700 hover:bg-amber-500 hover:text-white text-gray-300 font-bold py-4 rounded-2xl border border-gray-600 transition-all text-sm uppercase tracking-wide">
+                        24h Antes (Amanhã)
+                    </button>
+                    <button onClick={() => sendReminder('1h')} className="w-full bg-gray-700 hover:bg-amber-500 hover:text-white text-gray-300 font-bold py-4 rounded-2xl border border-gray-600 transition-all text-sm uppercase tracking-wide">
+                        1h Antes (Hoje)
+                    </button>
+                    <button onClick={() => sendReminder('30min')} className="w-full bg-gray-700 hover:bg-amber-500 hover:text-white text-gray-300 font-bold py-4 rounded-2xl border border-gray-600 transition-all text-sm uppercase tracking-wide">
+                        30min Antes (Urgente)
+                    </button>
+                </div>
+                <button onClick={() => setReminderModalOpen(false)} className="w-full mt-6 text-gray-500 font-bold uppercase text-[10px] tracking-widest hover:text-white transition-colors">Cancelar</button>
+            </div>
+          </div>
+      )}
     </div>
   );
 };

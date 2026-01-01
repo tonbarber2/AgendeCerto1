@@ -11,6 +11,7 @@ import ProfessionalEditor from './admin/ProfessionalEditor';
 import SettingsView from './admin/SettingsView';
 import ProductEditor from './admin/ProductEditor';
 import PlanEditor from './admin/PlanEditor';
+import ClientsView from './admin/ClientsView';
 
 export type SubView = 'main' | 'barbearia' | 'servicos' | 'produtos' | 'planos-mensais' | 'chat' | 'profissionais' | 'cancelados' | 'meus-dados' | 'realizados' | 'horarios' | 'fechados' | 'suporte' | 'solicitacoes';
 
@@ -55,7 +56,7 @@ const AdminDashboard = () => {
     switch (activeTab) {
       case 'agenda': return currentSubView === 'solicitacoes' ? (<div><button onClick={() => setCurrentSubView('main')} className="mb-4 text-amber-500">← Voltar</button><CalendarView filterStatus="pending" title="Pendentes" /></div>) : <CalendarView />;
       case 'financeiro': return <FinancialReport />;
-      case 'clientes': return <div className="py-10 text-center text-gray-400"><h2 className="text-xl font-bold text-white mb-2">Meus Clientes</h2>Em breve: CRM completo.</div>;
+      case 'clientes': return <ClientsView />;
       case 'suporte': return <SupportView />;
       case 'conta': return renderAccountSubView();
       default: return <CalendarView />;
